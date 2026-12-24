@@ -99,7 +99,8 @@ class Player(UUIDPk, Timestamped, TenantScoped, Base):
     known_as: Mapped[str] = mapped_column(String(80), default="")
     shirt_number: Mapped[int | None] = mapped_column(Integer, default=None)
     birth_date: Mapped[date | None] = mapped_column(Date, default=None)
-    nationality: Mapped[str | None] = mapped_column(String(3), default=None)
+    #: A three-letter code or a full country name, as the source wrote it.
+    nationality: Mapped[str | None] = mapped_column(String(80), default=None)
 
     primary_position: Mapped[Position] = mapped_column(Enum(Position), default=Position.CM)
     secondary_positions: Mapped[list] = mapped_column(JSON, default=list)

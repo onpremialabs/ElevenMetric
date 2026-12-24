@@ -2,6 +2,7 @@
 
 import { api } from '../api.js';
 import { seriesColor } from '../charts.js';
+import { pitchPanel } from '../pitch.js';
 import { badge, el, empty, fmt, loading, mount, note, svg, table, tile } from '../ui.js';
 
 const L = 105; const W = 68;
@@ -71,14 +72,14 @@ export async function render(root, state) {
         auto_subs: ui.autoSubs,
         persist: true,
       });
+      ui.busy = false;                     // before drawing, or the spinner stays
       ui.clock = ui.mode === 'instant' ? ui.result.summary.minutes * 60 : 0;
       draw();
       if (ui.mode !== 'instant') play();
     } catch (err) {
+      ui.busy = false;
       ui.error = err.detail || err.message;
       draw();
-    } finally {
-      ui.busy = false;
     }
   }
 
@@ -95,14 +96,17 @@ export async function render(root, state) {
   }
 
   function stop() {
+    const was = ui.playing;
     ui.playing = false;
     if (ui.raf) cancelAnimationFrame(ui.raf);
     ui.raf = null;
+    if (was && ui.result) paint();        // a last frame, standing still
     updateControls();
   }
 
   function step(ts) {
     if (!ui.playing) return;
+    if (!container.isConnected) { ui.playing = false; return; }   // the tab was left mid-match
     if (ui.lastTs === null) ui.lastTs = ts;
     const elapsed = (ts - ui.lastTs) / 1000;
     ui.lastTs = ts;
@@ -154,6 +158,7 @@ export async function render(root, state) {
 
   let tokens = [];       // SVG groups, index-aligned with the roster
   let tokenLabels = [];  // the <text> inside each home token, or null
+  let pitch = null;      // 3D scene plus the SVG twin the two lines above describe
   let ballNode = null;
   let clockNode = null;
   let scoreNode = null;
@@ -214,6 +219,8 @@ export async function render(root, state) {
   function paint() {
     const frame = positionsAt(ui.clock);
     if (!frame) return;
+    const minuteNow = Math.floor(ui.clock / 60);
+    paintScene(frame, minuteNow);
     for (let i = 0; i < tokens.length; i += 1) {
       const [x, y] = frame.players[i];
       tokens[i].setAttribute('transform', `translate(${x.toFixed(2)},${toY(y).toFixed(2)})`);
@@ -245,23 +252,51 @@ export async function render(root, state) {
    *  substitution that has already happened by this minute, so scrubbing
    *  backwards puts the original XI back on the pitch. */
   function paintLabels(minute) {
-    const roster = ui.result.playback.roster;
-    const subs = ui.result.summary.substitutions;
+    const names = namesAt(minute);
+    tokenLabels.forEach((label, i) => {
+      if (label && label.textContent !== names[i]) label.textContent = names[i];
+    });
+  }
+
+  function namesAt(minute) {
     const seen = { home: 0, away: 0 };
-    for (let i = 0; i < tokenLabels.length; i += 1) {
-      const side = roster[i].side;
+    return ui.result.playback.roster.map(({ side, name }) => {
       const slot = seen[side];             // slot indices restart per side
       seen[side] += 1;
-      const label = tokenLabels[i];
-      if (!label) continue;
-      let name = roster[i].name;
-      for (const sub of subs) {
-        if (sub.side !== side || sub.slot_index !== slot) continue;
-        if (sub.minute <= minute) name = sub.on.name;
+      let current = name;
+      for (const sub of ui.result.summary.substitutions) {
+        if (sub.side === side && sub.slot_index === slot && sub.minute <= minute) current = sub.on.name;
       }
-      const short = shortName(name);
-      if (label.textContent !== short) label.textContent = short;
-    }
+      return shortName(current);
+    });
+  }
+
+  /** The same frame on the 3D pitch. Heading and stride come from where each
+   *  player is about to be, smoothed so a jittery step does not spin anyone. */
+  const facing = [];
+  function paintScene(frame, minute) {
+    const scene = pitch?.scene;
+    if (!scene || !scene.node.isConnected) return;
+    const ahead = positionsAt(ui.clock + 1);
+    const names = namesAt(minute);
+    const s = ui.result.summary;
+    scene.setPlayers(ui.result.playback.roster.map((r, i) => {
+      const [x, y] = frame.players[i];
+      const dx = ahead.players[i][0] - x; const dy = ahead.players[i][1] - y;
+      const speed = Math.hypot(dx, dy);                       // metres in one match second
+      const home = r.side === 'home';
+      if (facing[i] === undefined) facing[i] = home ? 0 : Math.PI;
+      if (speed > 0.6) {
+        const turn = Math.atan2(dy, dx) - facing[i];
+        facing[i] += Math.atan2(Math.sin(turn), Math.cos(turn)) * 0.18;
+      }
+      return {
+        id: i, x, y, color: home ? s.home.colour : s.away.colour,
+        name: home ? names[i] : '', heading: facing[i],
+        pace: ui.playing ? Math.min(1, speed / 5) : 0,
+      };
+    }));
+    if (frame.ball) scene.setBall(frame.ball[0], frame.ball[1]);
   }
 
   /** The full result stays hidden until the match ends — showing it during
@@ -432,6 +467,12 @@ export async function render(root, state) {
     controlsNode = el('div', { class: 'toolbar', style: 'margin:0' });
     feedNode = el('div', { class: 'sim-feed' });
     updateControls();
+    if (!pitch) {
+      pitch = pitchPanel({ label: 'Live match view', followBall: true, flat: buildPitch });
+      // The twin is built empty; without this it waits for the next tick.
+      pitch.onMode = () => paint();
+    } else pitch.refreshFlat();
+    facing.length = 0;
 
     return el('div', {},
       /* Three kinds of opponent, three labels. A generated stand-in and an
@@ -451,10 +492,10 @@ export async function render(root, state) {
             el('span', { style: 'flex:1' }),
             clockNode),
           el('div', { class: 'sim-poss' }, possNode),
-          el('div', { class: 'pitch-wrap' }, buildPitch()),
+          pitch.node,
           controlsNode,
           el('p', { style: 'margin:.5rem 0 0;font-size:.75rem;color:var(--text-muted)',
-            text: `${s.home.name} attacking left → right.` })),
+            text: `${s.home.name} attacking left → right, or upwards when the camera is behind the goal.` })),
 
         el('div', {},
           el('section', { class: 'card', style: 'margin-bottom:1rem' },

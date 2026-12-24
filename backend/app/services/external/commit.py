@@ -20,6 +20,8 @@ where the temptation to smooth over a gap ever arises.
 
 from __future__ import annotations
 
+import re
+import unicodedata
 from dataclasses import dataclass, field
 from datetime import date, datetime, timezone
 
@@ -241,11 +243,11 @@ def _statsbomb_positions(raw: str) -> tuple[list[Position], list[str]]:
 # --- Commit: squads --------------------------------------------------------
 
 def _slugify(text: str, prefix: str = "") -> str:
-    cleaned = "".join(ch if ch.isalnum() else "-" for ch in text.lower())
-    while "--" in cleaned:
-        cleaned = cleaned.replace("--", "-")
-    slug = f"{prefix}{cleaned.strip('-')}"[:62]
-    return slug or "imported-team"
+    """ASCII only: the API's slug pattern rejects anything else, and one stored
+    slug it rejects makes the whole team list unreadable — "Atlético" did."""
+    ascii_text = unicodedata.normalize("NFKD", f"{prefix}{text}".lower())
+    slug = re.sub(r"[^a-z0-9]+", "-", ascii_text.encode("ascii", "ignore").decode())
+    return slug.strip("-")[:62].strip("-") or "imported-team"
 
 
 #: Columns where ``None`` is a claim in its own right — "nobody has graded this

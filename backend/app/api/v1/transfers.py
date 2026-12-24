@@ -10,6 +10,7 @@ from app.models.catalog import Player, Position, Team
 from app.models.transfer import MarketPlayer, TransferShortlist, TransferTarget
 from app.schemas.entities import MarketPlayerIn, MarketPlayerOut
 from app.schemas.ops import TransferScanRequest, TransferScanResponse
+from app.services.catalogue.store import years_ago
 from app.services.ml import transfer as transfer_engine
 
 router = APIRouter(tags=["transfers"])
@@ -55,11 +56,12 @@ def list_market(
         criteria.append(MarketPlayer.asking_price_eur <= max_price_eur)
     if min_rating is not None:
         criteria.append(MarketPlayer.overall_rating >= min_rating)
+    if max_age is not None:
+        # In SQL, so it applies before the limit rather than thinning the page.
+        criteria.append(MarketPlayer.birth_date >= years_ago(max_age))
 
     rows = scope.all(MarketPlayer, *criteria, limit=limit, offset=offset,
                      order_by=MarketPlayer.overall_rating.desc())
-    if max_age is not None:
-        rows = [m for m in rows if m.age is not None and m.age <= max_age]
     return [_market_out(m) for m in rows]
 
 

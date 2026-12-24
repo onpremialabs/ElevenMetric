@@ -155,9 +155,20 @@ signed values; a legend whenever there is more than one series plus selective
 direct labels, so colour never carries meaning alone; and a table view beside
 every chart.
 
+### WebGL
+
+`js/gl/core.js` owns the canvas: sizing, pixel-ratio cap, drawing only when
+something changed, context loss and restore, and gestures. `gl/pitch3d.js` draws
+the pitch and `gl/playermap.js` the player cloud. Text is DOM laid over the
+canvas, so it stays sharp and overlapping labels are dropped, not stacked.
+
+`pitch.js` chooses between the 3D pitch and its SVG twin. The SVG is used when
+the browser has no WebGL2 or the user picks *Flat*. Leaving a tab disposes its
+canvases, because browsers cap how many contexts may be alive.
+
 ## Testing
 
-205 tests in five files:
+285 tests in eight files, among them:
 
 - `test_analytics.py` — geometry, provider conversion, xG/xT monotonicity,
   possession definitions, formation recovery, heatmap invariants, and the

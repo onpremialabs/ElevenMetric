@@ -67,6 +67,44 @@ Two routes, and **the file route always works**:
 
 ---
 
+## The player catalogue
+
+The **Players** tab holds every player in EA SPORTS FC 27, joined from three files:
+
+| File | Supplies | Terms |
+|---|---|---|
+| EA FC 27 ratings capture, 2026-09-12 (required) | name, club, league, positions, attributes | unofficial capture; EA's data, described as non-commercial |
+| EA FC 26 SoFIFA export, 2025-09-19 | potential, wage, in-game value | EA's data, published on Kaggle |
+| Transfermarkt open dataset | market value | CC0; maintainers paused updates in July 2026 |
+
+```bash
+cd backend
+python -m app.services.catalogue.load --club <slug> --fetch
+python -m app.services.catalogue.load --club <slug> --ratings F --ea-values F --market-values F
+```
+
+What the default files give:
+
+| | Players |
+|---|---|
+| Total | 19,789 (17,849 men, 1,940 women) |
+| Value from Transfermarkt | 10,019 |
+| Value from FC 26, in-game money | 4,685 |
+| **No published value** | **5,085** (3,145 men and every woman) |
+| Potential | 11,614 |
+| Wage | 12,999 |
+
+A missing figure stays blank. EA editions are joined on EA's player id;
+Transfermarkt on an identical birth date plus a compatible name, and an ambiguous
+match gives no value. Loading replaces the club's previous catalogue. The error
+rate of the name join has not been measured against a labelled sample.
+
+SoFIFA publishes **weekly** wages. They are stored per year, multiplied by 52.
+Squads imported before this fix hold weekly figures and should be re-imported.
+
+The download button in the tab needs `ELEVENMETRIC_EXTERNAL_FETCH_ENABLED=true`.
+Uploading files works either way.
+
 ## Terms, and what is your call rather than the product's
 
 sofifa.com's `robots.txt` currently allows general crawling (`User-agent: *`,

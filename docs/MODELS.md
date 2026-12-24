@@ -256,10 +256,14 @@ Every one of these produced output that looked authoritative and was wrong.
 | goals 2.5× the recorded xG | conversion anchored on an unrelated constant instead of the shot's own xG |
 | everyone covering 7 km | the block never shifted laterally |
 
-Output per fixture now: **24-30 shots**, **2-4 goals**, **2.5-3.5 xG**,
-**~0.10 xG per shot**, median shot from **17 m**, **480-560 passes a side** at
-**77-83%**, outfielders **9-10 km**, possession **within 5 points of even**
-between equal sides.
+Measured over 24 seeds, demo squad against a generated side of strength 80, both
+sides added together: **29 shots**, **2.5 goals**, **2.1 xG**, **0.07 xG per
+shot**, possession between 45% and 54%. Goals ran about 18% above xG in that
+sample; 24 matches are too few to separate finishing skill from luck.
+
+From earlier calibration runs, not repeated since the last change to shot
+frequency: median shot from 17 m, 480-560 passes a side at 77-83%, outfielders
+9-10 km.
 
 ### Known limitation: shot distribution
 

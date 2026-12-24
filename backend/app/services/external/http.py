@@ -104,18 +104,8 @@ def _throttle(host: str) -> None:
         _last_request[host] = time.monotonic()
 
 
-def fetch(url: str, *, source: str, expected: str,
-          ttl_hours: float | None = None) -> CachedResponse:
-    """GET ``url``, honouring the allow-list, the throttle and the cache.
-
-    Raises :class:`SourceUnavailable` when fetching is switched off or the host
-    is not allowed, and :class:`FetchError` when the request itself fails. It
-    never returns a partial or empty body dressed up as success.
-    """
-    ttl = settings.external_cache_ttl_hours if ttl_hours is None else ttl_hours
-    if (hit := _read_cache(url, ttl)) is not None:
-        return hit
-
+def _request(url: str, *, source: str, expected: str) -> tuple[bytes, str]:
+    """One GET, after the opt-in, allow-list and throttle checks."""
     if not settings.external_fetch_enabled:
         raise SourceUnavailable(
             source,
@@ -150,6 +140,22 @@ def fetch(url: str, *, source: str, expected: str,
     except TimeoutError as exc:
         raise FetchError(source, url, expected,
                          f"timed out after {settings.external_timeout_s}s") from exc
+    return raw, charset
+
+
+def fetch(url: str, *, source: str, expected: str,
+          ttl_hours: float | None = None) -> CachedResponse:
+    """GET ``url``, honouring the allow-list, the throttle and the cache.
+
+    Raises :class:`SourceUnavailable` when fetching is switched off or the host
+    is not allowed, and :class:`FetchError` when the request itself fails. It
+    never returns a partial or empty body dressed up as success.
+    """
+    ttl = settings.external_cache_ttl_hours if ttl_hours is None else ttl_hours
+    if (hit := _read_cache(url, ttl)) is not None:
+        return hit
+
+    raw, charset = _request(url, source=source, expected=expected)
 
     body = raw.decode(charset, errors="replace")
     if not body.strip():
@@ -158,6 +164,29 @@ def fetch(url: str, *, source: str, expected: str,
     retrieved_at = datetime.now(timezone.utc).isoformat(timespec="seconds")
     _write_cache(url, body, retrieved_at)
     return CachedResponse(body=body, url=url, retrieved_at=retrieved_at, from_cache=False)
+
+
+def fetch_bytes(url: str, *, source: str, expected: str) -> tuple[bytes, bool]:
+    """Like :func:`fetch`, for files rather than pages. ``(body, from_cache)``.
+
+    Kept separate because decoding a gzip as text destroys it, and because a
+    ten-megabyte CSV has no business being stored inside a JSON string.
+    """
+    path = _cache_path(url).with_suffix(".bin")
+    if path.is_file():
+        age_h = (time.time() - path.stat().st_mtime) / 3600.0
+        if age_h <= settings.external_cache_ttl_hours:
+            return path.read_bytes(), True
+
+    raw, _ = _request(url, source=source, expected=expected)
+    if not raw:
+        raise FetchError(source, url, expected, "the response was empty")
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(raw)
+    except OSError:
+        pass          # as in `_write_cache`: a cold cache is not a failed import
+    return raw, False
 
 
 def fetch_enabled() -> tuple[bool, str, str]:

@@ -16,6 +16,9 @@ from app.services.ml.features import attribute, is_rankable, rating_or
 from app.services.ml.lineup_optimizer import FORMATION_SLOTS, best_xi
 from app.services.simulation.engine import SimPlayer, TeamSetup, simulate
 
+#: Provenance keys as a reader would name them.
+SOURCE_NAMES = {"ea_fc": "EA SPORTS FC", "sofifa": "SoFIFA", "statsbomb": "StatsBomb"}
+
 router = APIRouter(tags=["simulation"])
 
 MAX_MINUTES = 120
@@ -273,7 +276,7 @@ def run(payload: SimulationRequest, scope: Scope) -> SimulationResponse:
         "squad_on_file": "Both sides were played from their real squads.",
         "imported": (
             f"The opposition is a real squad imported from "
-            f"{opponent_provenance.get('source', 'an external source')}"
+            f"{SOURCE_NAMES.get(opponent_provenance.get('source'), 'an external source')}"
             f" ({opponent_provenance.get('edition', 'unknown edition')}), read "
             f"{opponent_provenance.get('retrieved_at', 'at an unrecorded time')}. "
             f"{opponent_provenance.get('note', '')}".strip()

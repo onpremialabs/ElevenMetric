@@ -62,10 +62,23 @@ needs nothing beyond the standard library. Without either, the API still runs
 and each source reports itself unavailable with the reason and the remedy. See
 [docs/EXTERNAL_SOURCES.md](docs/EXTERNAL_SOURCES.md).
 
+### Optional: every EA SPORTS FC 27 player
+
+```bash
+cd backend
+python -m app.services.catalogue.load --club demo-fc --fetch
+```
+
+Fills the **Players** tab: 19,789 players with their attributes, and a market
+value for the 14,704 that some source prices. The data belongs to its publishers
+(EA's is described as non-commercial) and is not shipped in this repository. You
+can also upload the files from the tab. See
+[docs/EXTERNAL_SOURCES.md](docs/EXTERNAL_SOURCES.md#the-player-catalogue).
+
 ### Tests
 
 ```bash
-cd backend && python -m pytest         # 255 tests
+cd backend && python -m pytest         # 285 tests
 ```
 
 ---
@@ -140,7 +153,7 @@ backend/app/
 ├── core/            config, JWT auth, tenant scoping
 ├── db/              SQLAlchemy models, session, demo seed
 ├── api/v1/          auth · squad · matches · analysis · transfers · academy
-│                    · ingest · external · simulation · meta
+│                    · ingest · external · catalogue · simulation · meta
 ├── schemas/         Pydantic request/response models
 └── services/
     ├── analytics/   pitch geometry · xG/xT · possession · formation · tactics · heatmaps
@@ -149,9 +162,10 @@ backend/app/
     ├── simulation/  the match engine behind the Match sim tab
     ├── ingest/      CSV parsing and validation, as pure functions over bytes
     ├── external/    SoFIFA and StatsBomb adapters behind one shape, plus provenance
+    ├── catalogue/  every EA FC player, joined to published market values
     ├── orchestrator.py     routes inputs → models → a report with honest confidence
     └── data_requirements.py  the input contract, as data
-frontend/            vanilla HTML/CSS/JS — no build step, no runtime dependencies
+frontend/            vanilla HTML/CSS/JS + hand-written WebGL2 — no build step, no runtime dependencies
 ```
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the design decisions and

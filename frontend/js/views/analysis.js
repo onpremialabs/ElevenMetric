@@ -5,6 +5,7 @@ import {
   barChart, heatOverlay, legend, lineChart, pitchView, scaleLegend,
   seriesColor, withTableView, zoneOverlay,
 } from '../charts.js';
+import { pitchPanel, slotsToPlayers } from '../pitch.js';
 import { badge, el, empty, fmt, loading, mount, note, table, tile } from '../ui.js';
 
 export async function render(root, state) {
@@ -150,20 +151,41 @@ export async function render(root, state) {
     ];
   }
 
+  // One scene for the life of the tab; each redraw only swaps what is on it.
+  let pitch = null;
+  let flat = () => el('div', {});
+  let dress = () => {};
+  function pitchNode(slots, overlay, grid) {
+    flat = () => pitchView(slots, { overlay, kitColor: 'var(--series-2)' });
+    dress = () => {
+      pitch?.scene?.setOverlay(ui.overlay, grid);
+      pitch?.scene?.setPlayers(slotsToPlayers(slots, { color: 'var(--series-2)' }));
+    };
+    if (!pitch) {
+      pitch = pitchPanel({ label: 'Pitch with the selected overlay', flat: () => flat() });
+      pitch.onMode = () => dress();
+    } else pitch.refreshFlat();
+    dress();
+    return pitch.node;
+  }
+
   function pitchCard(r) {
     const heat = r.heatmaps || {};
     const players = heat.players || {};
     const playerIds = Object.keys(players);
 
     let overlayNode = null;
+    let grid = null;
     let legendNode = null;
 
     if (ui.overlay === 'heat') {
       const source = ui.heatPlayer === 'team' ? heat.team : players[ui.heatPlayer];
+      grid = source?.grid;
       overlayNode = source ? heatOverlay(source.grid) : null;
       legendNode = scaleLegend('Presence', 'low', 'high');
     } else {
-      overlayNode = zoneOverlay(r.zones?.control);
+      grid = r.zones?.control;
+      overlayNode = zoneOverlay(grid);
       legendNode = scaleLegend('Zone control', 'opponent', 'us', { diverging: true });
     }
 
@@ -202,11 +224,10 @@ export async function render(root, state) {
             }))))
         : null,
 
-      el('div', { class: 'pitch-wrap' },
-        pitchView(slots, { overlay: overlayNode, kitColor: 'var(--series-2)' })),
+      pitchNode(slots, overlayNode, grid),
       legendNode,
       el('p', { style: 'font-size:.75rem;color:var(--text-muted);margin-top:.5rem',
-        text: 'Attacking left → right.' }),
+        text: 'Attacking left → right, or upwards when the camera is behind the goal.' }),
     );
   }
 

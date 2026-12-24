@@ -210,7 +210,7 @@ def test_a_saved_club_page_parses_the_same_way_a_live_fetch_would():
     assert striker.potential == 93.0
     assert striker.age == 24
     assert striker.market_value_eur == 120_500_000
-    assert striker.wage_eur_per_year == 250_000
+    assert striker.wage_eur_per_year == 250_000 * 52   # the page quotes per week
     assert squad.provenance["retrieved"] == "file"
 
 
@@ -490,7 +490,7 @@ def test_the_simulator_tells_the_three_kinds_of_opponent_apart(client, auth, db,
     assert body["opponent_origin"] == "imported"
     assert body["opponent_is_synthetic"] is False
     assert body["opponent_provenance"]["source"] == "sofifa"
-    assert "sofifa" in body["note"]
+    assert "SoFIFA" in body["note"]
 
     generated = client.post("/api/v1/simulation/run", headers=auth, json={
         "home_team_id": own_id, "minutes": 90, "persist": False, "playback_hz": 0.2,
@@ -647,3 +647,16 @@ def test_an_empty_upload_is_refused(client, auth):
         files={"file": ("empty.csv", b"", "text/csv")},
     )
     assert response.status_code == 422
+
+
+def test_an_accented_club_name_makes_a_slug_the_api_accepts():
+    """It used not to, and `GET /teams` then failed for every team on file."""
+    import re
+
+    from app.schemas.entities import TeamOut
+    from app.services.external.commit import _slugify
+
+    pattern = next(m.pattern for m in TeamOut.model_fields["slug"].metadata
+                   if getattr(m, "pattern", None))
+    for name in ("Atlético Madrid", "1. FC Köln", "Beşiktaş", "x" * 90):
+        assert re.fullmatch(pattern, _slugify(name, prefix="ea_fc-")), name

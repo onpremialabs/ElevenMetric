@@ -1,6 +1,7 @@
 /* SQUAD · FORMATIONS · ROLES — the teamsheet view. */
 
 import { api } from '../api.js';
+import { pitchPanel, slotTip, slotsToPlayers } from '../pitch.js';
 import { barChart, legend, pitchView, seriesColor, withTableView } from '../charts.js';
 import { badge, el, empty, fmt, loading, mount, note, table, tile } from '../ui.js';
 
@@ -22,8 +23,29 @@ export async function render(root, state) {
   const container = el('div', {});
   mount(root, container);
 
+  // Built once and carried across redraws: a new WebGL context per click would
+  // flash, and browsers only allow a handful.
+  let xi = null;
+  const kit = state.team?.primary_color || 'var(--series-1)';
+  const pick = (id) => { ui.selected = ui.selected === id ? null : id; paintPitch(); };
+  const pitch = pitchPanel({
+    label: 'The selected eleven in formation',
+    tipRows: slotTip,
+    onSelect: (p) => pick(p.id),
+    flat: () => (xi ? pitchView(xi.slots, {
+      kitColor: kit, selectedId: ui.selected, onSelect: (s) => pick(s.player_id),
+    }) : el('div', {})),
+  });
+  pitch.onMode = () => paintPitch(true);
+
+  function paintPitch(switched = false) {
+    if (!xi) return;
+    pitch.scene?.setPlayers(slotsToPlayers(xi.slots, { color: kit, selectedId: ui.selected }));
+    if (!switched) pitch.refreshFlat();
+  }
+
   async function draw() {
-    const xi = await api.post('/lineups/best-xi', {
+    xi = await api.post('/lineups/best-xi', {
       team_id: state.teamId,
       formation: ui.formation,
       ignore_load: ui.ignoreLoad,
@@ -32,7 +54,6 @@ export async function render(root, state) {
     });
 
     const unavailable = players.filter((p) => !p.is_available);
-    const kit = state.team?.primary_color || 'var(--series-1)';
 
     mount(container,
       toolbar(),
@@ -47,12 +68,7 @@ export async function render(root, state) {
             el('span', { class: 'hint', text: ui.ignoreLoad
               ? 'Ranked on raw quality (load ignored)'
               : 'Ranked on today\'s condition — fatigue and fitness applied' })),
-          el('div', { class: 'pitch-wrap' },
-            pitchView(xi.slots, {
-              kitColor: kit,
-              selectedId: ui.selected,
-              onSelect: (s) => { ui.selected = s.player_id; draw(); },
-            })),
+          pitch.node,
           xi.warnings.length
             ? el('div', { style: 'margin-top:.7rem' },
               ...xi.warnings.map((w) => note(w, 'warn')))
@@ -92,6 +108,7 @@ export async function render(root, state) {
         el('header', {}, el('h2', { text: `Squad (${players.length})` })),
         squadTable(players)),
     );
+    paintPitch();
   }
 
   function toolbar() {
