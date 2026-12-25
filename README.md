@@ -75,6 +75,23 @@ value for the 14,704 that some source prices. The data belongs to its publishers
 can also upload the files from the tab. See
 [docs/EXTERNAL_SOURCES.md](docs/EXTERNAL_SOURCES.md#the-player-catalogue).
 
+### Optional: publish the demo on Firebase Hosting
+
+A static copy of the interface with recorded answers and **invented** players,
+clubs and prices, so it can be public. Importing and saving are off in it.
+
+```bash
+python demo/build.py                   # about a minute; writes dist/demo
+npm install -g firebase-tools
+firebase login
+firebase deploy --only hosting --project YOUR_PROJECT_ID
+```
+
+Run it from the repository root, with the backend requirements installed. The
+build uses a throwaway database and stops if a name from the seed squad reaches
+the output. Firebase Hosting serves files only: the full application also needs
+somewhere to run the API and a persistent database.
+
 ### Tests
 
 ```bash
