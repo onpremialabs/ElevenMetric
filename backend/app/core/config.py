@@ -55,7 +55,11 @@ class Settings(BaseSettings):
     # See docs/EXTERNAL_SOURCES.md.
     external_fetch_enabled: bool = False
     external_hosts: list[str] = Field(
-        default_factory=lambda: ["sofifa.com", "github.com", "githubusercontent.com"]
+        default_factory=lambda: [
+            "sofifa.com", "github.com", "githubusercontent.com",
+            # Hosts the open transfermarkt-datasets project's files.
+            "pub-e682421888d945d684bcae8890b0ec20.r2.dev",
+        ]
     )
     #: Seconds between consecutive requests to the same host.
     external_rate_limit_s: float = 1.0

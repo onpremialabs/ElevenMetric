@@ -3,8 +3,10 @@
 import { api, auth } from './api.js';
 import { el, empty, mount, note } from './ui.js';
 
+import { disposeStages } from './gl/core.js';
 import * as squadView from './views/squad.js';
 import * as analysisView from './views/analysis.js';
+import * as playersView from './views/players.js';
 import * as transfersView from './views/transfers.js';
 import * as academyView from './views/academy.js';
 import * as dataView from './views/data.js';
@@ -14,6 +16,7 @@ import * as simulateView from './views/simulate.js';
 const TABS = [
   { id: 'squad', label: 'Squad', view: squadView },
   { id: 'analysis', label: 'Analysis', view: analysisView },
+  { id: 'players', label: 'Players', view: playersView },
   { id: 'transfers', label: 'Transfer market', view: transfersView },
   { id: 'academy', label: 'Academy', view: academyView },
   { id: 'simulate', label: 'Match sim', view: simulateView },
@@ -21,7 +24,13 @@ const TABS = [
   { id: 'data', label: 'Data contract', view: dataView },
 ];
 
+/** A club with no team yet gets only the tabs that can give it one. */
+const tabs = () => (state.teams.length ? TABS
+  : TABS.filter((t) => ['players', 'ingest', 'data'].includes(t.id)));
+
 const state = {
+  /** Re-read teams after an import has created the first one. */
+  reload: () => boot(),
   club: null,
   teams: [],
   team: null,
@@ -82,6 +91,7 @@ function shell() {
   });
 
   const teamSelect = el('select', {
+    'aria-label': 'Team',
     onChange: async (ev) => {
       state.teamId = ev.target.value;
       state.team = state.teams.find((t) => t.id === state.teamId);
@@ -103,7 +113,7 @@ function shell() {
     },
   });
 
-  const nav = el('nav', { class: 'tabs', role: 'tablist' }, ...TABS.map((t) =>
+  const nav = el('nav', { class: 'tabs', role: 'tablist' }, ...tabs().map((t) =>
     el('button', {
       role: 'tab', text: t.label,
       'aria-selected': String(t.id === activeTab),
@@ -115,6 +125,9 @@ function shell() {
     })));
 
   const main = el('main', { id: 'view' });
+  const start = state.teams.length ? null : el('div', { class: 'first-run' },
+    note('This club has no team yet. Load the player catalogue below and import a club, '
+      + 'or create a team under Import data.'));
 
   mount(app, el('div', { class: 'app' },
     el('header', { class: 'topbar' },
@@ -124,14 +137,15 @@ function shell() {
       el('span', { class: 'club-chip' }, clubDot,
         el('span', { text: state.club?.name || '—' }),
         el('span', { style: 'color:var(--text-muted)', text: state.club?.plan || '' })),
-      el('div', { class: 'field', style: 'min-width:180px;margin:0' }, teamSelect),
+      state.teams.length ? el('div', { class: 'field team-field' }, teamSelect) : null,
       el('span', { class: 'spacer' }),
       themeButton,
       el('button', {
         text: 'Sign out',
         onClick: () => { api.logout(); loginScreen(); },
       })),
-    nav, main));
+    nav, start, main));
+  nav.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest', inline: 'center' });
 
   return main;
 }
@@ -150,7 +164,8 @@ function renderShell() {
 async function renderTab(target) {
   const main = target || document.getElementById('view');
   if (!main) return;
-  const tab = TABS.find((t) => t.id === activeTab) || TABS[0];
+  const tab = tabs().find((t) => t.id === activeTab) || tabs()[0];
+  disposeStages();
   try {
     await tab.view.render(main, state);
   } catch (err) {
@@ -175,10 +190,10 @@ async function boot() {
     state.teams = await api.get('/teams');
 
     if (!state.teams.length) {
-      mount(app, el('main', {}, el('section', { class: 'card' },
-        el('header', {}, el('h2', { text: 'No teams yet' })),
-        note('Create a team via POST /api/v1/teams, then import your squad. '
-          + 'The Data tab documents the full input contract.'))));
+      // Nothing to analyse yet, but everything needed to get a team is here.
+      state.team = null; state.teamId = null; state.players = [];
+      if (!tabs().some((t) => t.id === activeTab)) activeTab = 'players';
+      renderShell();
       return;
     }
 
@@ -199,7 +214,7 @@ if (savedTheme) document.documentElement.setAttribute('data-theme', savedTheme);
 
 window.addEventListener('hashchange', () => {
   const next = location.hash.replace('#', '');
-  if (next && next !== activeTab && TABS.some((t) => t.id === next)) {
+  if (next && next !== activeTab && tabs().some((t) => t.id === next)) {
     activeTab = next;
     renderShell();
   }

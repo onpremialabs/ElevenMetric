@@ -104,6 +104,7 @@ ATTRIBUTE_MAP: dict[str, str] = {
     # Defending
     "markingawareness": "defensive_awareness",
     "defensiveawareness": "defensive_awareness",
+    "awareness": "defensive_awareness",      # FC 27 export: `defending_awareness`
     "marking": "defensive_awareness",
     "standingtackle": "standing_tackle",
     "slidingtackle": "sliding_tackle",
@@ -195,6 +196,12 @@ def map_attributes(raw: dict[str, float]) -> tuple[dict[str, float], list[dict]]
         except (TypeError, ValueError):
             unmapped.append({"source_label": label, "value": value,
                              "reason": "not a number"})
+            continue
+        # `dribbling` (the face) and `skill_dribbling` (the detail) share our one
+        # key. The column that names it outright wins, whatever order they come
+        # in; otherwise the detail silently overwrites the face.
+        exact = normalise(label) == normalise(key)
+        if key in mapped and not exact:
             continue
         mapped[key] = max(0.0, min(99.0, number))
 

@@ -90,7 +90,7 @@ separate reliably, and the job says so rather than producing confident nonsense.
 ## What it cannot do
 
 - **Shirt numbers, and therefore player identity.** Tracks are `t17`, not
-  "Pedri", unless an OCR pass or a manual mapping is supplied. Team-level
+  "Jorenmoor", unless an OCR pass or a manual mapping is supplied. Team-level
   metrics are unaffected; per-player ones are not available.
 - **Anything off-camera.** Broadcast footage shows roughly 60% of the pitch at
   any moment, so "all 22 players" is not achievable from it. A fixed wide

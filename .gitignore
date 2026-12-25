@@ -19,6 +19,11 @@ data/models/
 # someone else's content — see docs/EXTERNAL_SOURCES.md.
 data/external-cache/
 
+# The built public demo — `python demo/build.py`
+dist/
+.firebase/
+firebase-debug.log
+
 # Environment
 .env
 .env.*

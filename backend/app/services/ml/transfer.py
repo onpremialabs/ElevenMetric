@@ -310,16 +310,22 @@ def _projected_level(mp, target: Position) -> float:
 def _risk(mp) -> tuple[float, list[str]]:
     notes: list[str] = []
     risk = 0.0
+    # A pool filled from a source that publishes no playing time must not read as
+    # a pool of players who never play.
+    absent = (getattr(mp, "external_ids", None) or {}).get("not_supplied", ())
     inj = getattr(mp, "injury_history_days_2y", 0) or 0
     if inj > 60:
         risk += min(35.0, inj / 6.0)
         notes.append(f"{inj} days lost to injury in two seasons")
     minutes = getattr(mp, "minutes_last_season", 0) or 0
-    if minutes < 900:
+    if "minutes_last_season" in absent:
+        notes.append("Playing time and injury record not supplied — not in the risk score")
+    elif minutes < 900:
         risk += (900 - minutes) / 60.0
         notes.append(f"Only {minutes} minutes last season — a small sample to judge")
     avail = getattr(mp, "availability", 0.6) or 0.6
-    risk += (1 - avail) * 30
+    if "availability" not in absent:
+        risk += (1 - avail) * 30
     if avail < 0.4:
         notes.append(f"Deal likelihood assessed at {avail:.0%}")
     age = getattr(mp, "age", None)

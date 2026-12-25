@@ -209,6 +209,12 @@ def _money(text: str) -> int | None:
     return int(value * _MULTIPLIER.get(suffix, 1))
 
 
+def _yearly(text: str) -> int | None:
+    """SoFIFA quotes wages **per week**; this product stores them per year."""
+    weekly = _money(text)
+    return None if weekly is None else weekly * 52
+
+
 def _int(text: str) -> int | None:
     if (match := re.search(r"-?\d+", text or "")) is None:
         return None
@@ -381,7 +387,7 @@ def _player_from_row(row: list[_Cell], fields: list[str],
         height_cm=_int(raw.get("height_cm", "")),
         weight_kg=_int(raw.get("weight_kg", "")),
         market_value_eur=_money(raw.get("market_value_eur", "")),
-        wage_eur_per_year=_money(raw.get("wage_eur_per_year", "")),
+        wage_eur_per_year=_yearly(raw.get("wage_eur_per_year", "")),
         contract_until=_date(raw.get("contract_until", "")),
         attributes_raw=attributes_raw,
     )
@@ -563,7 +569,7 @@ def _squad_from_csv(text: str, *, filename: str, club_name: str) -> SourceSquad:
             height_cm=_int(raw_fields.get("height_cm", "")),
             weight_kg=_int(raw_fields.get("weight_kg", "")),
             market_value_eur=_money(raw_fields.get("market_value_eur", "")),
-            wage_eur_per_year=_money(raw_fields.get("wage_eur_per_year", "")),
+            wage_eur_per_year=_yearly(raw_fields.get("wage_eur_per_year", "")),
             contract_until=_date(raw_fields.get("contract_until", "")),
         )
         if work_rate := raw_fields.get("work_rate"):
