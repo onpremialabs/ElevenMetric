@@ -72,7 +72,9 @@ def play(job: tuple) -> str:
 
 
 def fill_database() -> list[str]:
-    """Seed, then replace every person, club and competition with invented ones.
+    """Seed, then replace the real clubs and competitions with invented ones.
+
+    The seed's players are invented already.
 
     Returns the names that were replaced, so the build can prove none survived.
     """
@@ -82,8 +84,7 @@ def fill_database() -> list[str]:
     from app.db import seed
     from app.db.base_class import new_id
     from app.db.session import SessionLocal
-    from app.models.academy import AcademyPlayer
-    from app.models.catalog import Player, Team
+    from app.models.catalog import Team
     from app.models.catalogue import CataloguePlayer
     from app.models.match import Match
     from app.models.tenant import Tenant
@@ -92,16 +93,10 @@ def fill_database() -> list[str]:
     seed.seed(reset=True)
     replaced: set[str] = set()
     with SessionLocal() as db:
-        for model in (Player, AcademyPlayer, MarketPlayer):
-            for row in db.scalars(select(model)):
-                replaced.add(row.name)
-                row.name = invented.person()
-                if model is Player:
-                    row.known_as = row.name.split()[-1]
-                if model is MarketPlayer:
-                    replaced |= {row.current_club, row.league}
-                    row.current_club = invented.club()
-                    row.league = invented.LEAGUES[(row.league_tier - 1) * 2][0]
+        for row in db.scalars(select(MarketPlayer)):
+            replaced |= {row.current_club, row.league}
+            row.current_club = invented.club()
+            row.league = invented.LEAGUES[(row.league_tier - 1) * 2][0]
         for row in [*db.scalars(select(Team)), *db.scalars(select(Match))]:
             replaced.add(row.competition)
             row.competition = "Demo League"
@@ -110,7 +105,7 @@ def fill_database() -> list[str]:
         for start in range(0, len(rows), 1000):
             db.execute(insert(CataloguePlayer), rows[start:start + 1000])
         db.commit()
-    return sorted(n for n in replaced if n and n != "Rival Striker")
+    return sorted(n for n in replaced if n)
 
 
 def record(data: Path, replaced: list[str]) -> None:
@@ -187,7 +182,7 @@ def record(data: Path, replaced: list[str]) -> None:
                           "score_difference": diff, "subs_used": 0})
         post(f"AC {tid}", "/academy/review", {"team_id": tid, "persist": True})
 
-    # The documentation screens use seed names in their example rows.
+    # The documentation screens use seed clubs in their example rows.
     for key in ("GET /ingest/datasets", "GET /meta/data-requirements"):
         text = dumps(rec[key])
         for n, name in enumerate(replaced):
@@ -252,7 +247,7 @@ def copy_frontend() -> None:
 
 
 def check(replaced: list[str]) -> None:
-    """No name from the seed may reach a public page."""
+    """No real club or competition from the seed may reach a public page."""
     for path in (OUT / "data").glob("*.json"):
         text = path.read_text(encoding="utf-8")
         if left := [n for n in replaced if f'"{n}"' in text or (" " in n and n in text)]:

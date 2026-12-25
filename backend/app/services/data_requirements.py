@@ -65,7 +65,7 @@ TIERS: list[Tier] = [
                          "not measurements; see docs/EXTERNAL_SOURCES.md)"],
         ingest_endpoint="POST /api/v1/players",
         fields=[
-            Field_("name", "string", True, "Player's full name", "Frenkie de Jong"),
+            Field_("name", "string", True, "Player's full name", "Enzo Peladdano"),
             Field_("primary_position", "enum", True,
                    "One of GK, RB, RCB, CB, LCB, LB, RWB, LWB, DM, CM, AM, RM, LM, RW, LW, CF, ST, SS", "CM"),
             Field_("secondary_positions", "enum[]", False, "Positions the player also covers", '["DM"]'),

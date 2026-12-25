@@ -88,7 +88,7 @@ firebase deploy --only hosting --project YOUR_PROJECT_ID
 ```
 
 Run it from the repository root, with the backend requirements installed. The
-build uses a throwaway database and stops if a name from the seed squad reaches
+build uses a throwaway database and stops if a real club from the seed reaches
 the output. Firebase Hosting serves files only: the full application also needs
 somewhere to run the API and a persistent database.
 
@@ -343,5 +343,5 @@ connected abstractions are exactly the ones the architecture leans on —
 
 ## Licence and data
 
-The demo squad, ratings, prices and physical values are **synthetic** — invented
+The demo players, ratings, prices and physical values are **synthetic** — invented
 for the demo, not scouting data about real people.

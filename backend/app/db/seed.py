@@ -1,13 +1,13 @@
 """Demo data.
 
-Creates two tenants so multitenancy is demonstrable (and testable), a squad
-modelled on the reference screenshot, an academy with assessment histories, a
-market pool, and a full simulated match with events and tracking.
+Creates two tenants so multitenancy is demonstrable (and testable), an invented
+squad, an academy with assessment histories, a market pool, and a full simulated
+match with events and tracking.
 
     python -m app.db.seed [--reset]
 
-Every rating, price and physical value here is **synthetic** — invented for the
-demo, not scouting data about real people.
+Every player, rating, price and physical value here is **invented** for the demo,
+not scouting data about real people.
 """
 
 from __future__ import annotations
@@ -36,67 +36,67 @@ from app.services.cv.synthetic import simulate_match
 
 RNG = random.Random(20260728)
 
-# --- Reference squad, from the lineup in the brief -------------------------
+# --- Demo squad. Every name is invented; surnames are made up on purpose ---
 # (name, shirt, position, overall, potential, age, foot, is_starter, slot)
 SQUAD: list[tuple] = [
-    ("Marc-André ter Stegen", 1, Position.GK, 92, 92, 33, Foot.right, True, 0),
-    ("Joško Gvardiol", 24, Position.LB, 94, 95, 24, Foot.left, True, 1),
-    ("Alessandro Bastoni", 4, Position.LCB, 93, 93, 27, Foot.left, True, 2),
-    ("Ronald Araujo", 5, Position.RCB, 93, 93, 27, Foot.right, True, 3),
-    ("Jules Koundé", 23, Position.RB, 92, 93, 27, Foot.right, True, 4),
-    ("Pedri", 8, Position.CM, 95, 96, 23, Foot.right, True, 5),
-    ("Frenkie de Jong", 21, Position.DM, 94, 94, 28, Foot.right, True, 6),
-    ("Florian Wirtz", 10, Position.CM, 93, 95, 23, Foot.right, True, 7),
-    ("Ousmane Dembélé", 7, Position.RW, 95, 95, 28, Foot.left, True, 8),
-    ("Dušan Vlahović", 9, Position.ST, 97, 97, 26, Foot.left, True, 9),
-    ("Lucas Valentin", 11, Position.LW, 95, 96, 25, Foot.right, True, 10),
+    ("Xavi Loradfell", 1, Position.GK, 92, 92, 33, Foot.right, True, 0),
+    ("Hakon Jorosdano", 24, Position.LB, 94, 95, 24, Foot.left, True, 1),
+    ("Jaro Valenshaw", 4, Position.LCB, 93, 93, 27, Foot.left, True, 2),
+    ("Silas Vosaholt", 5, Position.RCB, 93, 93, 27, Foot.right, True, 3),
+    ("Aldo Verizic", 23, Position.RB, 92, 93, 27, Foot.right, True, 4),
+    ("Yannis Jorenmoor", 8, Position.CM, 95, 96, 23, Foot.right, True, 5),
+    ("Enzo Peladdano", 21, Position.DM, 94, 94, 28, Foot.right, True, 6),
+    ("Ciro Zalorholt", 10, Position.CM, 93, 95, 23, Foot.right, True, 7),
+    ("Pavel Valogarde", 7, Position.RW, 95, 95, 28, Foot.left, True, 8),
+    ("Fabian Dravefell", 9, Position.ST, 97, 97, 26, Foot.left, True, 9),
+    ("Rocco Yoredano", 11, Position.LW, 95, 96, 25, Foot.right, True, 10),
     # Bench
-    ("Kai Schmidt", 13, Position.GK, 88, 90, 26, Foot.right, False, 11),
-    ("Yassin Ibrahim", 2, Position.RB, 89, 92, 22, Foot.right, False, 12),
-    ("Piero Hincapié", 3, Position.LB, 85, 89, 24, Foot.left, False, 13),
-    ("Luka Kovačević", 6, Position.CM, 86, 90, 21, Foot.right, False, 14),
-    ("Ansu Fati", 14, Position.LW, 88, 93, 23, Foot.right, False, 15),
-    ("Ferran Torres", 17, Position.LW, 92, 92, 26, Foot.right, False, 16),
-    ("Adrien Mercier", 19, Position.CF, 88, 91, 25, Foot.right, False, 17),
+    ("Zeno Kelinlund", 13, Position.GK, 88, 90, 26, Foot.right, False, 11),
+    ("Yannis Eskulzic", 2, Position.RB, 89, 92, 22, Foot.right, False, 12),
+    ("Wael Yoreholt", 3, Position.LB, 85, 89, 24, Foot.left, False, 13),
+    ("Milo Zalemira", 6, Position.CM, 86, 90, 21, Foot.right, False, 14),
+    ("Oskar Doroswen", 14, Position.LW, 88, 93, 23, Foot.right, False, 15),
+    ("Lino Wenogarde", 17, Position.LW, 92, 92, 26, Foot.right, False, 16),
+    ("Rafi Valanvik", 19, Position.CF, 88, 91, 25, Foot.right, False, 17),
     # Squad depth beyond the matchday 18
-    ("Iñigo Martínez", 15, Position.CB, 84, 84, 34, Foot.left, False, None),
-    ("Mateo Ruiz", 26, Position.DM, 79, 88, 20, Foot.right, False, None),
-    ("Elias Novak", 27, Position.AM, 81, 89, 21, Foot.left, False, None),
+    ("Ugo Quorornek", 15, Position.CB, 84, 84, 34, Foot.left, False, None),
+    ("Demir Lorensen", 26, Position.DM, 79, 88, 20, Foot.right, False, None),
+    ("Tariq Veratano", 27, Position.AM, 81, 89, 21, Foot.left, False, None),
 ]
 
 #: A congested week: three fixtures in eight days, so the XI carries real load.
 #: name -> (minutes in the last 7 days, accumulated fatigue 0-100, fitness 0-100)
 LOAD_PROFILE: dict[str, tuple[int, float, float]] = {
-    "Marc-André ter Stegen": (270, 22, 96),
-    "Joško Gvardiol": (270, 58, 88),
-    "Alessandro Bastoni": (250, 46, 91),
-    "Ronald Araujo": (270, 63, 84),
-    "Jules Koundé": (180, 34, 93),
-    "Pedri": (270, 71, 79),
-    "Frenkie de Jong": (245, 55, 87),
-    "Florian Wirtz": (270, 66, 82),
-    "Ousmane Dembélé": (255, 61, 85),
-    "Dušan Vlahović": (240, 52, 89),
-    "Lucas Valentin": (268, 69, 80),
+    "Xavi Loradfell": (270, 22, 96),
+    "Hakon Jorosdano": (270, 58, 88),
+    "Jaro Valenshaw": (250, 46, 91),
+    "Silas Vosaholt": (270, 63, 84),
+    "Aldo Verizic": (180, 34, 93),
+    "Yannis Jorenmoor": (270, 71, 79),
+    "Enzo Peladdano": (245, 55, 87),
+    "Ciro Zalorholt": (270, 66, 82),
+    "Pavel Valogarde": (255, 61, 85),
+    "Fabian Dravefell": (240, 52, 89),
+    "Rocco Yoredano": (268, 69, 80),
     # Bench — fresh, which is the point of them.
-    "Kai Schmidt": (0, 4, 100),
-    "Yassin Ibrahim": (45, 11, 99),
-    "Piero Hincapié": (90, 18, 97),
-    "Luka Kovačević": (30, 9, 100),
-    "Ansu Fati": (60, 14, 98),
-    "Ferran Torres": (75, 16, 97),
-    "Adrien Mercier": (25, 8, 100),
-    "Iñigo Martínez": (90, 27, 93),
-    "Mateo Ruiz": (0, 5, 100),
-    "Elias Novak": (20, 7, 100),
+    "Zeno Kelinlund": (0, 4, 100),
+    "Yannis Eskulzic": (45, 11, 99),
+    "Wael Yoreholt": (90, 18, 97),
+    "Milo Zalemira": (30, 9, 100),
+    "Oskar Doroswen": (60, 14, 98),
+    "Lino Wenogarde": (75, 16, 97),
+    "Rafi Valanvik": (25, 8, 100),
+    "Ugo Quorornek": (90, 27, 93),
+    "Demir Lorensen": (0, 5, 100),
+    "Tariq Veratano": (20, 7, 100),
 }
 
 #: Long-term absentees. Every real squad has them, and they are what turns a
 #: strong-looking roster into one that needs the market.
 UNAVAILABLE = {
-    "Ronald Araujo": "Hamstring — out 5 weeks",
-    "Yassin Ibrahim": "Ankle ligament — out 8 weeks",
-    "Iñigo Martínez": "Adductor — out 3 weeks",
+    "Silas Vosaholt": "Hamstring — out 5 weeks",
+    "Yannis Eskulzic": "Ankle ligament — out 8 weeks",
+    "Ugo Quorornek": "Adductor — out 3 weeks",
 }
 
 #: Headline archetype per role bucket. Detail attributes are derived from these.
@@ -191,30 +191,30 @@ def _attributes(position: Position, overall: float) -> dict:
 
 
 MARKET_NAMES = [
-    ("Tomás Iglesias", "Sporting Braga", "Primeira Liga", 2),
-    ("Emeka Obi", "Genk", "Jupiler Pro League", 3),
-    ("Lars Bergström", "Malmö FF", "Allsvenskan", 4),
-    ("Rayan Cherki", "Olympique Lyonnais", "Ligue 1", 1),
-    ("Kenji Nakamura", "Feyenoord", "Eredivisie", 2),
-    ("Marco Silvestri", "Bologna", "Serie A", 1),
-    ("Andrei Popescu", "Steaua", "Liga I", 5),
-    ("Diego Fuentes", "River Plate", "Liga Profesional", 3),
-    ("Nikola Jovanović", "Red Star", "SuperLiga", 4),
-    ("Hugo Almeida", "Vitória SC", "Primeira Liga", 2),
-    ("Ismail Traoré", "Club Brugge", "Jupiler Pro League", 3),
-    ("Ben Carter", "Brighton", "Premier League", 1),
-    ("Kwame Mensah", "Salzburg", "Bundesliga (AT)", 3),
-    ("Luca Ferrari", "Atalanta", "Serie A", 1),
-    ("Ivan Petrov", "Ludogorets", "Parva Liga", 5),
-    ("Théo Lambert", "Stade Rennais", "Ligue 1", 1),
-    ("Samuel Osei", "Copenhagen", "Superliga", 4),
-    ("Aleix Serra", "Real Sociedad", "LaLiga", 1),
-    ("Jonas Weber", "Stuttgart", "Bundesliga", 1),
-    ("Rafael Costa", "Palmeiras", "Brasileirão", 2),
-    ("Mert Yilmaz", "Basaksehir", "Süper Lig", 3),
-    ("Erik Lindqvist", "AIK", "Allsvenskan", 4),
-    ("Pau Riera", "Villarreal", "LaLiga", 1),
-    ("Daniel Okoye", "Slavia Praha", "Fortuna Liga", 4),
+    ("Nils Falikari", "Sporting Braga", "Primeira Liga", 2),
+    ("Oskar Eskarado", "Genk", "Jupiler Pro League", 3),
+    ("Kofi Selerbek", "Malmö FF", "Allsvenskan", 4),
+    ("Arlo Valiwen", "Olympique Lyonnais", "Ligue 1", 1),
+    ("Zeno Breninbek", "Feyenoord", "Eredivisie", 2),
+    ("Demir Remeldano", "Bologna", "Serie A", 1),
+    ("Edvin Lanufell", "Steaua", "Liga I", 5),
+    ("Viggo Eskidrik", "River Plate", "Liga Profesional", 3),
+    ("Silas Vosormoor", "Red Star", "SuperLiga", 4),
+    ("Rafi Selelric", "Vitória SC", "Primeira Liga", 2),
+    ("Ivo Falelshaw", "Club Brugge", "Jupiler Pro League", 3),
+    ("Malo Melenholt", "Brighton", "Premier League", 1),
+    ("Jaro Ulmosfell", "Salzburg", "Bundesliga (AT)", 3),
+    ("Aldo Grisaby", "Atalanta", "Serie A", 1),
+    ("Silas Falenfell", "Ludogorets", "Parva Liga", 5),
+    ("Soren Eskornek", "Stade Rennais", "Ligue 1", 1),
+    ("Emre Falilmoor", "Copenhagen", "Superliga", 4),
+    ("Jaro Ulmulrado", "Real Sociedad", "LaLiga", 1),
+    ("Pavel Sarotano", "Stuttgart", "Bundesliga", 1),
+    ("Marek Loruby", "Palmeiras", "Brasileirão", 2),
+    ("Oskar Ostadfell", "Basaksehir", "Süper Lig", 3),
+    ("Viggo Maradwen", "AIK", "Allsvenskan", 4),
+    ("Timo Valinwen", "Villarreal", "LaLiga", 1),
+    ("Viggo Wenanric", "Slavia Praha", "Fortuna Liga", 4),
 ]
 
 #: Name pool for the market entries beyond the hand-written list, so every
@@ -222,13 +222,13 @@ MARKET_NAMES = [
 EXTRA_FIRST = [
     "Matias", "Youssef", "Sondre", "Bruno", "Arda", "Nuno", "Filip", "Karim",
     "Viktor", "Josip", "Denis", "Milan", "Sebastián", "Malik", "Tobias", "Ander",
-    "Radu", "Jamal", "Otto", "Kylian", "Nikolas", "Adama", "Levi", "Iker",
+    "Radu", "Jamal", "Otto", "Milo", "Nikolas", "Adama", "Levi", "Iker",
 ]
 EXTRA_LAST = [
-    "Alvarez", "Bekele", "Dahl", "Moreira", "Yildirim", "Cabral", "Novak", "Diaba",
-    "Sørensen", "Matić", "Kovač", "Petrović", "Ríos", "Sissoko", "Lindholm",
-    "Etxeberria", "Munteanu", "Baraka", "Keller", "Dupont", "Larsen", "Traoré",
-    "Visser", "Aguirre",
+    "Remevane", "Balaquist", "Yorosby", "Garazic", "Lorosshaw", "Hoventier",
+    "Remenvane", "Hovinrado", "Yorerwen", "Ostadrado", "Jorelsen", "Remintier",
+    "Joranvane", "Kelorshaw", "Noriltier", "Pelilnek", "Vosenmira", "Kelumira",
+    "Korimira", "Torukari", "Lanindano", "Dravukari", "Balulkari", "Selanric",
 ]
 
 # (name, position, age group, age, current ability, potential, bio-age offset)
@@ -236,16 +236,16 @@ EXTRA_LAST = [
 # near-ready prospects, some long-term projects, a late developer whose numbers
 # under-state him, and one player whose ceiling sits below the first-team bar.
 ACADEMY_NAMES = [
-    ("Gabriel Sanz", Position.AM, AgeGroup.u21, 19.6, 84, 93, -0.9),
-    ("Nico Ferrer", Position.DM, AgeGroup.u21, 20.4, 82, 90, 0.6),
-    ("Amir Haddad", Position.ST, AgeGroup.u21, 19.9, 80, 91, 0.8),
-    ("Marc Vidal", Position.CB, AgeGroup.u19, 18.2, 73, 89, 0.2),
-    ("Ilias Bouzid", Position.LW, AgeGroup.u18, 17.1, 68, 92, -1.4),
-    ("Pau Esteve", Position.GK, AgeGroup.u19, 18.0, 70, 88, 0.1),
-    ("Leo Andersen", Position.LB, AgeGroup.u21, 20.3, 76, 84, 0.4),
-    ("Théo Bianchi", Position.RB, AgeGroup.u18, 16.8, 62, 86, -0.5),
-    ("Jordi Camps", Position.CM, AgeGroup.u16, 15.7, 55, 87, -1.8),
-    ("Rubén Mas", Position.RW, AgeGroup.u18, 17.3, 64, 76, 0.9),
+    ("Pavel Sarosholt", Position.AM, AgeGroup.u21, 19.6, 84, 93, -0.9),
+    ("Leif Zalosvane", Position.DM, AgeGroup.u21, 20.4, 82, 90, 0.6),
+    ("Silas Norulby", Position.ST, AgeGroup.u21, 19.9, 80, 91, 0.8),
+    ("Ivo Falidine", Position.CB, AgeGroup.u19, 18.2, 73, 89, 0.2),
+    ("Lauri Dorosen", Position.LW, AgeGroup.u18, 17.1, 68, 92, -1.4),
+    ("Ruben Zalertier", Position.GK, AgeGroup.u19, 18.0, 70, 88, 0.1),
+    ("Remy Dorenbek", Position.LB, AgeGroup.u21, 20.3, 76, 84, 0.4),
+    ("Timo Fenilvane", Position.RB, AgeGroup.u18, 16.8, 62, 86, -0.5),
+    ("Yannis Garuzic", Position.CM, AgeGroup.u16, 15.7, 55, 87, -1.8),
+    ("Emre Pelatier", Position.RW, AgeGroup.u18, 17.3, 64, 76, 0.9),
 ]
 
 
@@ -394,7 +394,7 @@ def seed(reset: bool = False) -> dict:
             db.add(LineupSlot(
                 tenant_id=club.id, lineup_id=lineup.id, player_id=player.id,
                 slot_index=slot_index, is_starter=is_starter, position=position,
-                is_captain=(name == "Alessandro Bastoni"),
+                is_captain=(name == "Jaro Valenshaw"),
                 x=anchor[0] / 105.0, y=anchor[1] / 68.0,
             ))
 

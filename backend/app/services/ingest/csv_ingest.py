@@ -154,8 +154,8 @@ PLAYERS = Dataset(
     description="One row per player. The six headline attributes are enough to "
                 "start; the detail columns sharpen positional fit.",
     columns=[
-        Column("name", "str", True, "Full name", "Frenkie de Jong", ("fullname", "player", "playername")),
-        Column("known_as", "str", False, "Short name shown on the pitch", "de Jong", ("shortname", "displayname")),
+        Column("name", "str", True, "Full name", "Enzo Peladdano", ("fullname", "player", "playername")),
+        Column("known_as", "str", False, "Short name shown on the pitch", "Peladdano", ("shortname", "displayname")),
         Column("shirt_number", "int", False, "Squad number", "21", ("number", "shirt", "kitnumber")),
         Column("primary_position", "position", True,
                "GK RB RCB CB LCB LB RWB LWB DM CM AM RM LM RW LW CF ST SS", "CM",
@@ -188,7 +188,7 @@ MARKET = Dataset(
     description="Scouted players available to sign. Fee and wage demand are "
                 "what the budget optimiser works against.",
     columns=[
-        Column("name", "str", True, "Full name", "Rayan Cherki", ("fullname", "player")),
+        Column("name", "str", True, "Full name", "Arlo Valiwen", ("fullname", "player")),
         Column("current_club", "str", False, "Selling club", "Olympique Lyonnais", ("club", "team")),
         Column("league", "str", False, "Competition", "Ligue 1", ("competition",)),
         Column("league_tier", "int", False, "1 = top-5 league … 5 = lower tier", "1", ("tier",)),
@@ -216,7 +216,7 @@ ACADEMY_PLAYERS = Dataset(
     description="Youth roster. Assessments are imported separately and are what "
                 "turn a static rating into a development curve.",
     columns=[
-        Column("name", "str", True, "Full name", "Gabriel Sanz", ("fullname", "player")),
+        Column("name", "str", True, "Full name", "Pavel Sarosholt", ("fullname", "player")),
         Column("birth_date", "date", False, "Drives the relative age check", "2006-11-02", ("dob",)),
         Column("nationality", "str", False, "Three-letter code", "ESP", ("nation",)),
         Column("age_group", "age_group", False, "U12 U14 U16 U18 U19 U21 U23", "U19", ("agegroup", "group")),
@@ -245,7 +245,7 @@ ACADEMY_ASSESSMENTS = Dataset(
                 "threshold for a measured growth rate rather than an age prior.",
     columns=[
         Column("player_name", "str", True,
-               "Must match an academy player already on file", "Gabriel Sanz",
+               "Must match an academy player already on file", "Pavel Sarosholt",
                ("name", "player", "fullname")),
         Column("assessed_on", "date", True, "Assessment date", "2026-01-15", ("date",)),
         Column("ability", "rating", True, "Composite 0-99", "74", ("ca", "overall")),
